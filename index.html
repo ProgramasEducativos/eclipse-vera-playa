@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Eclipse parcial · Vera Playa</title>
+
+<!-- Instalable en pantalla de inicio (iOS/Android) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Eclipse Vera">
+<meta name="theme-color" content="#0a1526">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%230a1526'/%3E%3Ccircle cx='90' cy='90' r='52' fill='%23ffc94a'/%3E%3Ccircle cx='112' cy='74' r='53' fill='%230a1526'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='%23ffc94a'/%3E%3Ccircle cx='20' cy='13' r='10' fill='%230a1526'/%3E%3C/svg%3E">
+
+<style>
+  :root{
+    --night:#0a1526; --sea:#10243d; --horizon:#3a2a4a; --glow:#c8683a;
+    --sun:#ffc94a; --sun-hot:#ffe9a8; --moon:#060b14;
+    --ink:#eaf0f7; --muted:#8ba0ba; --line:rgba(255,255,255,.10);
+    --danger:#ff4d5e; --danger-bg:rgba(255,77,94,.12); --ok:#43c9a6;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--font); color:var(--ink);
+    background:
+      radial-gradient(120% 90% at 50% 118%, var(--glow) 0%, rgba(200,104,58,0) 42%),
+      linear-gradient(180deg, var(--night) 0%, var(--sea) 62%, var(--horizon) 100%);
+    background-attachment:fixed; min-height:100dvh;
+    padding:max(18px,env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+
+  .topbar{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+  .place{font-size:15px;font-weight:600}
+  .place small{color:var(--muted);font-weight:400}
+  .clock{font-variant-numeric:tabular-nums;font-size:15px;letter-spacing:.02em}
+
+  .safety{display:flex;align-items:center;gap:12px;border:1px solid var(--danger);
+    background:var(--danger-bg);border-radius:14px;padding:12px 14px;margin:8px 0 18px}
+  .safety .dot{width:10px;height:10px;border-radius:50%;background:var(--danger);flex:none;animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,94,.55)}70%{box-shadow:0 0 0 12px rgba(255,77,94,0)}100%{box-shadow:0 0 0 0 rgba(255,77,94,0)}}
+  .safety b{color:#fff}
+  .safety span{font-size:13.5px;line-height:1.4;color:#ffd9dd}
+  .safety.safe{border-color:var(--ok);background:rgba(67,201,166,.12)}
+  .safety.safe .dot{background:var(--ok);animation:none}
+  .safety.safe span{color:#cdece4}
+
+  .hero{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:26px;align-items:center}
+  @media(max-width:640px){.hero{grid-template-columns:1fr;gap:14px}}
+  .disk-card{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .disk-wrap{position:relative;width:min(72vw,300px);aspect-ratio:1}
+  svg.disk{width:100%;height:100%;display:block;filter:drop-shadow(0 0 40px rgba(255,201,74,.28))}
+  .cover-read{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+  .cover-read b{color:var(--sun);font-weight:700}
+
+  .readout{min-width:0}
+  .phase{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .next-label{font-size:14px;color:var(--muted);margin-bottom:2px}
+  .next-name{font-size:clamp(22px,5vw,30px);font-weight:700;line-height:1.05;margin-bottom:10px}
+  .count{font-variant-numeric:tabular-nums;font-size:clamp(46px,13vw,86px);font-weight:800;letter-spacing:-.03em;line-height:.92;color:#fff}
+  .count.warn{color:var(--sun-hot)}
+  .count.done{font-size:clamp(28px,7vw,42px);color:var(--muted);font-weight:600}
+  .at-time{margin-top:8px;font-size:14px;color:var(--muted)}
+  .at-time b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 6px}
+  button.btn{font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);
+    background:rgba(255,255,255,.06);border:1px solid var(--line);padding:11px 16px;border-radius:11px;
+    cursor:pointer;transition:.15s;-webkit-tap-highlight-color:transparent}
+  button.btn:hover{background:rgba(255,255,255,.11)}
+  button.btn:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+  button.btn.primary{background:var(--sun);color:#20160a;border-color:var(--sun)}
+  button.btn.primary:hover{background:var(--sun-hot)}
+  button.btn.active{background:var(--danger);border-color:var(--danger);color:#fff}
+  .status-row{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 4px;font-size:12.5px;color:var(--muted)}
+  .status-row b{color:var(--ink);font-weight:600}
+  .status-row .on{color:var(--ok)}
+  .status-row .off{color:var(--danger)}
+  .test-note{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+  details.panel{border:1px solid var(--line);border-radius:14px;margin-top:12px;overflow:hidden;background:rgba(255,255,255,.03)}
+  details.panel>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;font-size:14.5px;display:flex;justify-content:space-between;align-items:center}
+  details.panel>summary::-webkit-details-marker{display:none}
+  details.panel>summary .chev{color:var(--muted);transition:.2s}
+  details.panel[open]>summary .chev{transform:rotate(90deg)}
+  .panel-body{padding:4px 16px 18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+  label.field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted)}
+  label.field input{font-family:inherit;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;
+    background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+  label.field input:focus-visible{outline:2px solid var(--sun);outline-offset:1px;border-color:var(--sun)}
+  .field-hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .src{font-size:13.5px;line-height:1.65;color:var(--muted)}
+  .src a{color:var(--sun);text-decoration:none;border-bottom:1px solid rgba(255,201,74,.35)}
+  .src a:hover{color:var(--sun-hot)}
+  .src li{margin:4px 0 4px 18px}
+  .src b{color:var(--ink)}
+  .footnote{margin-top:20px;font-size:12px;color:var(--muted);line-height:1.6;text-align:center}
+
+  /* alerta visual (respaldo de audio/voz) */
+  #flash{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:28px;
+    background:rgba(255,77,94,.92);z-index:50;text-align:center}
+  #flash.safe{background:rgba(67,201,166,.94)}
+  #flash.show{display:flex;animation:flashin .25s ease}
+  @keyframes flashin{from{opacity:0}to{opacity:1}}
+  #flash p{font-size:clamp(22px,6vw,40px);font-weight:800;color:#fff;line-height:1.15;max-width:14ch;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+  @media(prefers-reduced-motion:reduce){#flash.show{animation:none}.safety .dot{animation:none}}
+</style>
+</head>
+<body>
+<div id="flash" role="alert" aria-live="assertive"><p id="flashText"></p></div>
+
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">Eclipse parcial de Sol · 12 ago 2026</div>
+      <div class="place">Vera Playa <small>· Pueblo Salinas, Almería</small></div>
+    </div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+
+  <div class="safety" id="safety">
+    <div class="dot"></div>
+    <span id="safetyText"><b>GAFAS ISO 12312-2 PUESTAS.</b> Aquí no hay totalidad: el Sol nunca se cubre del todo. No hay ningún momento seguro para mirar sin gafas homologadas.</span>
+  </div>
+
+  <div class="hero">
+    <div class="disk-card">
+      <div class="disk-wrap">
+        <svg class="disk" viewBox="0 0 200 200" role="img" aria-label="Visualización Sol y Luna">
+          <defs>
+            <radialGradient id="sunG" cx="42%" cy="40%" r="65%">
+              <stop offset="0%" stop-color="var(--sun-hot)"/>
+              <stop offset="60%" stop-color="var(--sun)"/>
+              <stop offset="100%" stop-color="#f39c1f"/>
+            </radialGradient>
+            <clipPath id="sunClip"><circle cx="100" cy="100" r="62"/></clipPath>
+          </defs>
+          <circle cx="100" cy="100" r="62" fill="url(#sunG)"/>
+          <g clip-path="url(#sunClip)"><circle id="moon" cx="100" cy="100" r="63" fill="var(--moon)"/></g>
+          <circle cx="100" cy="100" r="62" fill="none" stroke="rgba(255,201,74,.25)" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="cover-read">Sol cubierto: <b id="coverPct">0%</b></div>
+    </div>
+
+    <div class="readout">
+      <div class="phase" id="phase">Antes del eclipse</div>
+      <div class="next-label" id="nextLabel">Siguiente hito</div>
+      <div class="next-name" id="nextName">Inicio del eclipse</div>
+      <div class="count" id="count">--:--:--</div>
+      <div class="at-time" id="atTime"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="enableBtn">Activar avisos (sonido, voz y pantalla)</button>
+    <button class="btn" id="testBtn">Modo test</button>
+  </div>
+  <div class="status-row">
+    <span>Sonido y voz: <b id="stAudio" class="off">apagados</b></span>
+    <span>Voz en español: <b id="stVoice" class="off">—</b></span>
+    <span>Pantalla activa: <b id="stWake" class="off">no</b></span>
+  </div>
+  <div class="test-note" id="testNote"></div>
+
+  <details class="panel">
+    <summary>Ajustar horarios de mi punto exacto <span class="chev">›</span></summary>
+    <div class="panel-body">
+      <div class="grid2">
+        <label class="field">Inicio · C1 (parcial empieza)
+          <input type="time" id="inC1" step="1" value="19:43:00"></label>
+        <label class="field">Máximo (Sol más cubierto)
+          <input type="time" id="inMax" step="1" value="20:38:00"></label>
+        <label class="field">Puesta de Sol
+          <input type="time" id="inSet" step="1" value="21:05:00"></label>
+        <label class="field">Fin · C4 (parcial acaba)
+          <input type="time" id="inC4" step="1" value="21:29:00"></label>
+      </div>
+      <p class="field-hint">
+        Valores por defecto para la provincia de Almería (Observatorio Astronómico Nacional / IGN). Los segundos varían según tu coordenada exacta.
+        Afínalos en la herramienta oficial <b>“Tres Eclipses”</b> del IGN.
+        En Vera Playa el Sol se pone con el eclipse aún en curso: <b>ojo con las sierras al oeste</b>, pueden taparlo antes.
+      </p>
+    </div>
+  </details>
+
+  <details class="panel">
+    <summary>Fuentes y seguridad ocular <span class="chev">›</span></summary>
+    <div class="panel-body">
+      <p class="src"><b>Esta app no inventa horarios.</b> Los datos por defecto proceden de fuentes oficiales. Contrasta siempre tu punto exacto:</p>
+      <ul class="src">
+        <li><a href="https://eclipses.ign.es/eclipse-total-sol-de-12-de-agosto-2026.html" target="_blank" rel="noopener">IGN · Instituto Geográfico Nacional</a> — horarios por localidad y herramienta “Tres Eclipses”.</li>
+        <li><a href="https://astronomia.ign.es/en/eclipses-de-sol-y-luna/eclipse-total-sol-de-12-de-agosto-2026" target="_blank" rel="noopener">Observatorio Astronómico Nacional</a> — franja de totalidad y precauciones.</li>
+        <li><a href="https://eclipse.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA / GSFC</a> — cálculo de contactos y trayectoria.</li>
+      </ul>
+      <p class="src" style="margin-top:12px">
+        <b>Regla de oro:</b> en Vera Playa el eclipse es <b>parcial (~95,9%)</b>. Nunca se ve la corona ni hay oscuridad total.
+        Usa siempre gafas certificadas <b>ISO 12312-2</b> mientras mires al Sol. Las gafas de sol normales NO valen.
+        No mires por cámara, prismáticos ni telescopio sin filtro solar específico.
+      </p>
+    </div>
+  </details>
+
+  <p class="footnote">Prioridad: tus ojos, no el cronómetro. Tras el eclipse, quédate a las Perseidas.</p>
+</div>
+
+<script>
+"use strict";
+(function(){
+  const $ = id => document.getElementById(id);
+  let audioEnabled=false, audioCtx=null, esVoice=null, voiceChecked=false;
+  let testMode=false, testStartWall=0, testSimStart=0; const TEST_SPEED=60;
+  let wakeLock=null; const fired={}; let T={};
+
+  function parseTime(v){const p=(v||"").split(":").map(Number);return ((p[0]||0)*3600+(p[1]||0)*60+(p[2]||0))*1000;}
+  function loadTimes(){T={c1:parseTime($("inC1").value||"19:43:00"),max:parseTime($("inMax").value||"20:38:00"),set:parseTime($("inSet").value||"21:05:00"),c4:parseTime($("inC4").value||"21:29:00")};}
+  function resetFired(){for(const k in fired) delete fired[k];}
+  ["inC1","inMax","inSet","inC4"].forEach(id=>$(id).addEventListener("change",()=>{loadTimes();resetFired();}));
+
+  function nowMs(){
+    if(testMode) return testSimStart+(Date.now()-testStartWall)*TEST_SPEED;
+    const d=new Date();return (d.getHours()*3600+d.getMinutes()*60+d.getSeconds())*1000+d.getMilliseconds();
+  }
+  function fmtClock(ms){ms=((ms%86400000)+86400000)%86400000;const s=Math.floor(ms/1000);
+    return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,"0")).join(":");}
+  function fmtCount(ms){if(ms<0)ms=0;const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
+    const pad=n=>String(n).padStart(2,"0");return (h>0?h+":":"")+pad(m)+":"+pad(ss);}
+
+  function coverFromDist(x){if(x>=2)return 0;if(x<=0)return 1;
+    return Math.max(0,Math.min(1,(2/Math.PI)*(Math.acos(x/2)-(x/4)*Math.sqrt(4-x*x))));}
+  const D_MAX=0.065;
+  function eclipseState(ms){
+    if(ms<T.c1||ms>T.c4) return {cover:0,dist:2};
+    let dist = ms<=T.max ? 2+(D_MAX-2)*((ms-T.c1)/Math.max(1,(T.max-T.c1)))
+                         : D_MAX+(2-D_MAX)*((ms-T.max)/Math.max(1,(T.c4-T.max)));
+    return {cover:coverFromDist(dist),dist:dist};
+  }
+  const R=62;
+  function renderDisk(st,ms){
+    const ang=-35*Math.PI/180, signed=st.dist*(ms<=T.max?1:-1);
+    $("moon").setAttribute("cx",100+Math.cos(ang)*signed*R);
+    $("moon").setAttribute("cy",100+Math.sin(ang)*signed*R);
+    $("coverPct").textContent=Math.round(st.cover*1000)/10+"%";
+  }
+  function nextMilestone(ms){
+    const list=[{t:T.c1,name:"Inicio del eclipse"},{t:T.max,name:"Máximo (95,9%)"},{t:T.set,name:"Puesta de Sol"},{t:T.c4,name:"Fin del eclipse"}];
+    for(const it of list){if(ms<it.t)return it;} return null;
+  }
+  function phaseName(ms){
+    if(ms<T.c1)return "Antes del eclipse";
+    if(ms<T.max)return "Parcial creciente";
+    if(Math.abs(ms-T.max)<60000)return "Máximo";
+    if(ms<T.set)return "Parcial menguante";
+    if(ms<T.c4)return "Sol bajo el horizonte";
+    return "Eclipse terminado";
+  }
+
+  // ---- audio ----
+  function beep(f,d,when){if(!audioCtx)return;const t=when||audioCtx.currentTime;
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.type="sine";
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.35,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+d+0.05);}
+  function chime(){if(!audioCtx)return;const n=audioCtx.currentTime;beep(660,0.18,n);beep(880,0.28,n+0.2);}
+  function speak(t){if(!audioEnabled||!("speechSynthesis"in window))return;
+    try{const u=new SpeechSynthesisUtterance(t);u.lang="es-ES";u.rate=1;if(esVoice)u.voice=esVoice;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+  function pickVoice(){if(!("speechSynthesis"in window))return;const vs=speechSynthesis.getVoices();
+    esVoice=vs.find(v=>/es-ES/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null;
+    if(vs.length){voiceChecked=true;$("stVoice").textContent=esVoice?"disponible":"no instalada";
+      $("stVoice").className=esVoice?"on":"off";}}
+  if("speechSynthesis"in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+
+  let flashTimer=null;
+  function flash(text,safe){
+    const f=$("flash");$("flashText").textContent=text;
+    f.classList.toggle("safe",!!safe);f.classList.add("show");
+    clearTimeout(flashTimer);flashTimer=setTimeout(()=>f.classList.remove("show"),6000);
+  }
+  function fireAlert(text,safe){chime();flash(text,safe);setTimeout(()=>speak(text),400);}
+
+  function checkAlerts(ms){
+    const w=testMode?1200:1500;
+    const near=(t,lead)=>ms>=t-lead&&ms<t-lead+w, at=t=>ms>=t&&ms<t+w;
+    const once=(k,c,say,safe)=>{if(!fired[k]&&c){fired[k]=true;fireAlert(say,safe);}};
+    once("c1",   at(T.c1),            "Comienza el eclipse parcial. Ponte las gafas de eclipse homologadas.");
+    once("max10",near(T.max,600000),  "Faltan diez minutos para el máximo. No te quites las gafas en ningún momento.");
+    once("max1", near(T.max,60000),   "Un minuto para el máximo del eclipse.");
+    once("maxNow",at(T.max),          "Máximo del eclipse. El Sol está cubierto al noventa y seis por ciento. Sigue con las gafas puestas, aquí no hay totalidad.");
+    once("set5", near(T.set,300000),  "El Sol se pondrá en cinco minutos. Vigila el horizonte oeste.");
+    once("setNow",at(T.set),          "El Sol se ha puesto. Fin de la observación segura.", true);
+  }
+
+  function updateSafety(ms){
+    const box=$("safety"),txt=$("safetyText");
+    if(ms>=T.set){box.classList.add("safe");
+      txt.innerHTML="<b>El Sol se ha puesto.</b> Ya no hay riesgo solar. Buen momento para las Perseidas.";}
+    else{box.classList.remove("safe");
+      txt.innerHTML="<b>GAFAS ISO 12312-2 PUESTAS.</b> Aquí no hay totalidad: el Sol nunca se cubre del todo. No hay ningún momento seguro para mirar sin gafas homologadas.";}
+  }
+
+  // ---- wake lock ----
+  async function requestWake(){
+    try{
+      if("wakeLock"in navigator){
+        wakeLock=await navigator.wakeLock.request("screen");
+        $("stWake").textContent="sí";$("stWake").className="on";
+        wakeLock.addEventListener("release",()=>{$("stWake").textContent="no";$("stWake").className="off";});
+      }else{$("stWake").textContent="no soportada";$("stWake").className="off";}
+    }catch(e){$("stWake").textContent="no";$("stWake").className="off";}
+  }
+  document.addEventListener("visibilitychange",()=>{if(wakeLock!==null&&document.visibilityState==="visible")requestWake();});
+
+  function tick(){
+    const ms=nowMs();
+    $("clock").textContent=fmtClock(ms)+(testMode?"  · TEST":"");
+    const st=eclipseState(ms);renderDisk(st,ms);
+    $("phase").textContent=phaseName(ms);
+    const nx=nextMilestone(ms),cEl=$("count");cEl.classList.remove("warn","done");
+    if(nx){$("nextLabel").textContent="Cuenta atrás para";$("nextName").textContent=nx.name;
+      const rem=nx.t-ms;cEl.textContent=fmtCount(rem);if(rem<60000)cEl.classList.add("warn");
+      $("atTime").innerHTML="a las <b>"+fmtClock(nx.t)+"</b>";}
+    else{$("nextLabel").textContent="";$("nextName").textContent="Eclipse terminado";
+      cEl.classList.add("done");cEl.textContent="Hasta 2 ago 2027";$("atTime").innerHTML="";}
+    updateSafety(ms);
+    if(audioEnabled) checkAlerts(ms);
+    requestAnimationFrame(loop);
+  }
+  let last=0;function loop(ts){if(ts-last>200){last=ts;tick();}else requestAnimationFrame(loop);}
+
+  $("enableBtn").addEventListener("click",function(){
+    if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+    if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
+    audioEnabled=true;
+    $("stAudio").textContent="activados";$("stAudio").className="on";
+    if("speechSynthesis"in window){speak(" ");setTimeout(pickVoice,300);}
+    requestWake();chime();
+    this.textContent="Avisos activados ✓";this.classList.remove("primary");
+  });
+
+  $("testBtn").addEventListener("click",function(){
+    testMode=!testMode;resetFired();
+    if(testMode){this.classList.add("active");this.textContent="Detener test";
+      testStartWall=Date.now();testSimStart=T.c1-30000;
+      $("testNote").textContent=audioEnabled?"Simulando a 60×, desde 30 s antes del inicio. Verás y oirás cada aviso.":"Activa los avisos para oír la voz. Simulando a 60×.";}
+    else{this.classList.remove("active");this.textContent="Modo test";$("testNote").textContent="";}
+  });
+
+  loadTimes();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
